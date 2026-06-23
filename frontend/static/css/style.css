@@ -1,0 +1,1032 @@
+/* ============================================================
+   FactBook – Main Stylesheet
+   Dark-mode design system layered on top of Bootstrap 5.
+   All layout, component, animation, and responsive rules live here.
+   ============================================================ */
+
+/* ------------------------------------------------------------------ */
+/*  1. DESIGN TOKENS                                                    */
+/* ------------------------------------------------------------------ */
+:root {
+  /* Palette */
+  --fb-bg:           #0c0e16;
+  --fb-surface:      #13161f;
+  --fb-surface-2:    #1c2030;
+  --fb-surface-3:    #232840;
+  --fb-border:       #272d45;
+  --fb-border-light: #313859;
+
+  /* Accent */
+  --fb-accent:       #5b9cf6;
+  --fb-accent-dim:   #3b72cc;
+  --fb-accent-glow:  rgba(91, 156, 246, 0.18);
+  --fb-accent-glow2: rgba(91, 156, 246, 0.08);
+
+  /* Text */
+  --fb-text:         #dde3f0;
+  --fb-text-muted:   #7a859e;
+  --fb-text-faint:   #4a5268;
+
+  /* Success / warning */
+  --fb-green:        #34d399;
+  --fb-green-glow:   rgba(52, 211, 153, 0.15);
+  --fb-amber:        #fbbf24;
+
+  /* Layout */
+  --fb-nav-h:        58px;
+  --fb-sidebar-w:    30%;          /* ~30% per spec; clamped below */
+  --fb-sidebar-min:  260px;
+  --fb-sidebar-max:  340px;
+  --fb-radius:       12px;
+  --fb-radius-sm:    8px;
+  --fb-radius-lg:    18px;
+
+  /* Motion */
+  --fb-transition:   0.18s ease;
+  --fb-transition-slow: 0.35s ease;
+}
+
+[data-bs-theme="light"] {
+  /* Palette */
+  --fb-bg:           #f8f9fa;
+  --fb-surface:      #ffffff;
+  --fb-surface-2:    #f1f3f5;
+  --fb-surface-3:    #e9ecef;
+  --fb-border:       #dee2e6;
+  --fb-border-light: #ced4da;
+
+  /* Accent */
+  --fb-accent:       #0d6efd;
+  --fb-accent-dim:   #0a58ca;
+  --fb-accent-glow:  rgba(13, 110, 253, 0.18);
+  --fb-accent-glow2: rgba(13, 110, 253, 0.08);
+
+  /* Text */
+  --fb-text:         #212529;
+  --fb-text-muted:   #6c757d;
+  --fb-text-faint:   #adb5bd;
+
+  /* Success / warning */
+  --fb-green:        #198754;
+  --fb-green-glow:   rgba(25, 135, 84, 0.15);
+  --fb-amber:        #ffc107;
+}
+
+
+/* ------------------------------------------------------------------ */
+/*  2. BASE RESET & GLOBAL                                              */
+/* ------------------------------------------------------------------ */
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  margin: 0;
+  --fb-font-sans: 'Titillium Web', system-ui, -apple-system, sans-serif;
+  --fb-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-family: var(--fb-font-sans);
+  background-color: var(--fb-bg);
+  color: var(--fb-text);
+  -webkit-font-smoothing: antialiased;
+  /* Body itself does NOT scroll — inner panels do */
+  overflow: hidden;
+}
+
+/* Suppress Bootstrap's default blue outline on our dark inputs */
+:focus-visible { outline: 2px solid var(--fb-accent); outline-offset: 2px; }
+
+
+/* ------------------------------------------------------------------ */
+/*  3. SCROLLBAR (Webkit)                                               */
+/* ------------------------------------------------------------------ */
+::-webkit-scrollbar              { width: 5px; height: 5px; }
+::-webkit-scrollbar-track        { background: transparent; }
+::-webkit-scrollbar-thumb        { background: var(--fb-border); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover  { background: var(--fb-border-light); }
+
+
+/* ------------------------------------------------------------------ */
+/*  4. TOP NAVBAR                                                       */
+/* ------------------------------------------------------------------ */
+#navbar {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: var(--fb-nav-h);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0 1.4rem;
+  background: var(--fb-surface);
+  border-bottom: 1px solid var(--fb-border);
+  /* Subtle glass shimmer on the nav */
+  box-shadow: 0 1px 0 0 var(--fb-border), 0 4px 24px rgba(0,0,0,0.4);
+}
+
+/* Brand / logo */
+.nav-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.nav-brand-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, var(--fb-accent) 0%, var(--fb-accent-dim) 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.85rem;
+  color: #fff;
+  box-shadow: 0 0 12px var(--fb-accent-glow);
+}
+
+.nav-brand-text {
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+  color: var(--fb-text);
+}
+
+.nav-brand-text em {
+  font-style: normal;
+  color: var(--fb-accent);
+}
+
+/* Navbar search (global — different from sidebar search) */
+#nav-search-wrap {
+  flex: 1;
+  max-width: 400px;
+  position: relative;
+}
+
+#nav-search-wrap .bi {
+  position: absolute;
+  left: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--fb-text-muted);
+  font-size: 0.85rem;
+  pointer-events: none;
+}
+
+#nav-search {
+  width: 100%;
+  padding: 0.38rem 0.9rem 0.38rem 2.2rem;
+  background: var(--fb-surface-2);
+  border: 1px solid var(--fb-border);
+  border-radius: var(--fb-radius-sm);
+  color: var(--fb-text);
+  font-size: 0.875rem;
+  transition: border-color var(--fb-transition), box-shadow var(--fb-transition);
+}
+
+#nav-search::placeholder   { color: var(--fb-text-muted); }
+#nav-search:focus          { border-color: var(--fb-accent); box-shadow: 0 0 0 3px var(--fb-accent-glow2); outline: none; }
+
+/* Country counter pill */
+.country-count-pill {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  background: var(--fb-accent-glow);
+  color: var(--fb-accent);
+  border: 1px solid var(--fb-accent-dim);
+  white-space: nowrap;
+  letter-spacing: 0.3px;
+  flex-shrink: 0;
+}
+
+/* Nav icon links */
+.nav-icon-link {
+  color: var(--fb-text-muted);
+  text-decoration: none;
+  font-size: 1.1rem;
+  transition: color var(--fb-transition);
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+.nav-icon-link:hover { color: var(--fb-text); }
+
+
+/* ------------------------------------------------------------------ */
+/*  5. APP WRAPPER — full-height flex container below the navbar        */
+/* ------------------------------------------------------------------ */
+#app-wrapper {
+  display: flex;
+  height: calc(100vh - var(--fb-nav-h));
+  margin-top: var(--fb-nav-h);
+}
+
+
+/* ------------------------------------------------------------------ */
+/*  6. SIDEBAR — ~30% width, sticky search + scrollable list           */
+/* ------------------------------------------------------------------ */
+#sidebar {
+  width: clamp(var(--fb-sidebar-min), var(--fb-sidebar-w), var(--fb-sidebar-max));
+  flex-shrink: 0;
+  background: var(--fb-surface);
+  border-right: 1px solid var(--fb-border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;                /* children handle their own scroll */
+}
+
+/* ---- Sticky search zone ---- */
+#sidebar-search-zone {
+  padding: 0.9rem 1rem;
+  border-bottom: 1px solid var(--fb-border);
+  flex-shrink: 0;                  /* does NOT scroll with the list */
+  background: var(--fb-surface);
+  position: relative;
+  z-index: 2;
+}
+
+#sidebar-heading {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+  color: var(--fb-text-muted);
+  margin: 0 0 0.65rem 0;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+/* Region filter pills */
+#region-filter-wrap {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.7rem;
+}
+
+.region-pill {
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  padding: 0.22rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--fb-border);
+  background: transparent;
+  color: var(--fb-text-muted);
+  cursor: pointer;
+  transition: all var(--fb-transition);
+  white-space: nowrap;
+  line-height: 1.4;
+}
+
+.region-pill:hover  { border-color: var(--fb-accent); color: var(--fb-accent); background: var(--fb-accent-glow2); }
+.region-pill.active { border-color: var(--fb-accent); color: var(--fb-accent); background: var(--fb-accent-glow); }
+
+/* Sidebar search input */
+#sidebar-search-wrap {
+  position: relative;
+}
+
+#sidebar-search-wrap .bi {
+  position: absolute;
+  left: 0.7rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--fb-text-muted);
+  font-size: 0.8rem;
+  pointer-events: none;
+}
+
+#sidebar-search {
+  width: 100%;
+  padding: 0.42rem 0.8rem 0.42rem 2.1rem;
+  background: var(--fb-surface-2);
+  border: 1px solid var(--fb-border);
+  border-radius: var(--fb-radius-sm);
+  color: var(--fb-text);
+  font-size: 0.82rem;
+  transition: border-color var(--fb-transition), box-shadow var(--fb-transition);
+}
+
+#sidebar-search::placeholder  { color: var(--fb-text-faint); }
+#sidebar-search:focus         { border-color: var(--fb-accent); box-shadow: 0 0 0 3px var(--fb-accent-glow2); outline: none; }
+
+/* ---- Scrollable country list ---- */
+#country-list-wrap {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0.35rem 0 0.5rem;
+}
+
+#country-list-empty {
+  display: none;
+  padding: 2rem 1rem;
+  text-align: center;
+  color: var(--fb-text-muted);
+  font-size: 0.82rem;
+}
+
+/* ---- Country list items ---- */
+.country-item {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.5rem 1rem;
+  cursor: pointer;
+  border-left: 3px solid transparent;
+  transition: background var(--fb-transition), border-color var(--fb-transition);
+  position: relative;
+}
+
+.country-item:hover {
+  background: var(--fb-surface-2);
+}
+
+.country-item.active {
+  background: var(--fb-accent-glow);
+  border-left-color: var(--fb-accent);
+}
+
+.country-item.active .ci-name { color: var(--fb-accent); }
+
+/* Flag thumbnail */
+.ci-flag {
+  width: 30px;
+  height: 22px;
+  border-radius: 3px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: var(--fb-surface-3);
+  border: 1px solid var(--fb-border);
+}
+
+/* Flag fallback icon */
+.ci-flag-fallback {
+  width: 30px;
+  height: 22px;
+  border-radius: 3px;
+  background: var(--fb-surface-3);
+  border: 1px solid var(--fb-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--fb-text-faint);
+  font-size: 0.7rem;
+  flex-shrink: 0;
+}
+
+.ci-text { min-width: 0; }
+
+.ci-name {
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--fb-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color var(--fb-transition);
+}
+
+.ci-region {
+  font-size: 0.7rem;
+  color: var(--fb-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---- Skeleton loader ---- */
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--fb-surface-2) 25%,
+    var(--fb-border)    50%,
+    var(--fb-surface-2) 75%
+  );
+  background-size: 250% 100%;
+  animation: shimmer 1.5s infinite;
+  border-radius: 4px;
+}
+
+@keyframes shimmer {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+
+/* ------------------------------------------------------------------ */
+/*  7. MAIN CONTENT AREA (~70%)                                         */
+/* ------------------------------------------------------------------ */
+#main-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+#content-area {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1.5rem;
+}
+
+
+/* ------------------------------------------------------------------ */
+/*  8. WELCOME / EMPTY STATE                                            */
+/* ------------------------------------------------------------------ */
+#welcome-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  min-height: 400px;
+  text-align: center;
+  gap: 1.1rem;
+  padding: 2rem;
+}
+
+.welcome-orb {
+  width: 90px;
+  height: 90px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, rgba(91,156,246,0.3), transparent 70%),
+              var(--fb-surface-2);
+  border: 1px solid var(--fb-border-light);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.4rem;
+  color: var(--fb-accent);
+  animation: orb-pulse 3.5s ease-in-out infinite;
+  box-shadow: 0 0 40px var(--fb-accent-glow);
+}
+
+@keyframes orb-pulse {
+  0%, 100% { transform: scale(1);    box-shadow: 0 0 30px var(--fb-accent-glow); }
+  50%       { transform: scale(1.06); box-shadow: 0 0 55px rgba(91,156,246,0.28); }
+}
+
+#welcome-panel h1 {
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  margin: 0;
+}
+
+#welcome-panel p {
+  color: var(--fb-text-muted);
+  max-width: 420px;
+  font-size: 0.92rem;
+  line-height: 1.6;
+  margin: 0;
+}
+
+.welcome-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+}
+
+.welcome-tag {
+  font-size: 0.75rem;
+  padding: 0.3rem 0.8rem;
+  border-radius: 999px;
+  background: var(--fb-surface-2);
+  color: var(--fb-text-muted);
+  border: 1px solid var(--fb-border);
+}
+
+
+/* ------------------------------------------------------------------ */
+/*  9. COUNTRY DETAIL PANEL                                             */
+/* ------------------------------------------------------------------ */
+#detail-panel { display: none; }
+
+/* Country hero header */
+#detail-hero {
+  display: flex;
+  align-items: flex-start;
+  gap: 1.2rem;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--fb-border);
+  animation: fade-in var(--fb-transition-slow) both;
+}
+
+#detail-flag-img {
+  height: 64px;
+  border-radius: 6px;
+  border: 1px solid var(--fb-border-light);
+  object-fit: cover;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.35);
+  flex-shrink: 0;
+  background: var(--fb-surface-2);
+}
+
+#detail-hero-text h2 {
+  font-size: 1.65rem;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+  margin: 0 0 0.25rem;
+}
+
+#detail-hero-text .detail-region-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  background: var(--fb-accent-glow);
+  color: var(--fb-accent);
+  border: 1px solid var(--fb-accent-dim);
+}
+
+#detail-hero-text .detail-region-badge.badge-capital {
+  background: rgba(111, 66, 193, 0.15);
+  color: #c49eff;
+  border: 1px solid rgba(111, 66, 193, 0.5);
+}
+
+#detail-hero-text .detail-region-badge.badge-religion {
+  background: rgba(25, 135, 84, 0.15);
+  color: #28a745;
+  border: 1px solid rgba(25, 135, 84, 0.5);
+}
+
+#detail-hero-text .detail-region-badge i {
+  font-size: 1.05rem;
+  width: 1.25rem;
+  height: 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0);   }
+}
+
+
+/* ------------------------------------------------------------------ */
+/*  10. STAT CARDS                                                      */
+/* ------------------------------------------------------------------ */
+.stat-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.stat-card {
+  background: var(--fb-surface);
+  border: 1px solid var(--fb-border);
+  border-radius: var(--fb-radius);
+  padding: 1rem 1.15rem;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  transition: border-color var(--fb-transition), box-shadow var(--fb-transition), transform var(--fb-transition);
+  animation: fade-in var(--fb-transition-slow) both;
+}
+
+.stat-card:hover {
+  border-color: var(--fb-accent);
+  box-shadow: 0 0 20px var(--fb-accent-glow);
+  transform: translateY(-2px);
+}
+
+.stat-icon-wrap {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--fb-accent-glow2);
+  border: 1px solid var(--fb-accent-glow);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+  color: var(--fb-accent);
+  flex-shrink: 0;
+}
+
+.stat-label {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--fb-text-muted);
+  margin-bottom: 0.2rem;
+}
+
+.stat-value {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--fb-text);
+  line-height: 1.25;
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+}
+
+.stat-value.text-sm { font-size: 0.9rem; }
+.stat-null { color: var(--fb-text-faint); font-style: italic; font-size: 0.85rem; font-weight: 400; }
+
+
+/* ------------------------------------------------------------------ */
+/*  11. PANEL CARDS (flag/map image cards, climate, etc.)              */
+/* ------------------------------------------------------------------ */
+
+#climate-text {
+  text-transform: lowercase;
+}
+#climate-text::first-letter {
+  text-transform: uppercase;
+}
+
+/* ── Row 1: Wikipedia (left, wide) + stat stack (right, narrow) ─── */
+.layout-main-row {
+  display: grid;
+  grid-template-columns: 8fr 4fr;   /* ~67% / ~33% */
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+  align-items: stretch;
+}
+
+/* Children spanning each column — no extra styles needed; column
+   widths are entirely determined by the parent grid definition. */
+.layout-main-left  { min-height: 220px; }
+.layout-main-right { min-height: 220px; }
+
+/* Stat cards stacked in the right column */
+.stat-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+/* Inside the stat-stack the cards should fill the available height */
+.stat-stack .stat-card { flex: 1; }
+
+/* ── Row 2: Flag | Map | Climate  (3 equal columns) ─────────────── */
+.panel-row-3col {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr 1fr;  /* Map column slightly wider */
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+/* Legacy 2-col row kept for backward compatibility */
+.panel-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.panel-card {
+  background: var(--fb-surface);
+  border: 1px solid var(--fb-border);
+  border-radius: var(--fb-radius);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  animation: fade-in var(--fb-transition-slow) both;
+}
+
+.panel-card-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--fb-border);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--fb-text-muted);
+  flex-shrink: 0;
+}
+
+.panel-card-body {
+  flex: 1;
+  padding: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.panel-card-body.p-0 { padding: 0; }
+
+/* Images inside panel cards — flags use contain so no cropping occurs */
+.panel-img {
+  width: 100%;
+  height: 100%;
+  min-height: 160px;
+  max-height: 240px;
+  object-fit: contain;        /* was: cover — contain prevents flag cropping */
+  display: block;
+  background: var(--fb-surface-2);  /* dark pad behind non-16:9 flags */
+  padding: 0.75rem;           /* breathing room for square/tall flags */
+}
+
+/* Clickable wrapper that activates the flag zoom modal */
+.panel-img-flag-wrap {
+  display: block;
+  width: 100%;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Hover overlay hint */
+.panel-img-flag-wrap::after {
+  content: '\F52A';           /* Bootstrap Icons: arrows-fullscreen */
+  font-family: 'bootstrap-icons';
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.75rem;
+  color: rgba(255,255,255,0.9);
+  background: rgba(0,0,0,0.35);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  pointer-events: none;
+}
+
+.panel-img-flag-wrap:hover::after { opacity: 1; }
+
+.panel-img-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  color: var(--fb-text-faint);
+  font-size: 0.8rem;
+  min-height: 160px;
+  width: 100%;
+  background: var(--fb-surface-2);
+}
+
+.panel-img-placeholder i { font-size: 2rem; opacity: 0.4; }
+
+/* Climate card text */
+#climate-text {
+  font-size: 0.88rem;
+  line-height: 1.7;
+  color: var(--fb-text-muted);
+  max-height: 160px;
+  overflow-y: auto;
+  padding-right: 0.25rem;
+}
+
+.climate-null {
+  color: var(--fb-text-faint);
+  font-style: italic;
+  font-size: 0.85rem;
+}
+
+
+/* ------------------------------------------------------------------ */
+/*  12. FOOTER                                                          */
+/* ------------------------------------------------------------------ */
+#footer {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.55rem 1.4rem;
+  font-size: 0.7rem;
+  color: var(--fb-text-faint);
+  background: var(--fb-surface);
+  border-top: 1px solid var(--fb-border);
+}
+
+#footer a {
+  color: var(--fb-accent);
+  text-decoration: none;
+  transition: opacity var(--fb-transition);
+}
+
+#footer a:hover { opacity: 0.75; }
+
+/* ---- API error banner ---- */
+#error-banner {
+  display: none;
+  margin: 1rem 1.4rem 0;
+  padding: 0.75rem 1rem;
+  border-radius: var(--fb-radius-sm);
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  color: #f87171;
+  font-size: 0.82rem;
+  animation: fade-in 0.3s both;
+}
+
+
+/* ------------------------------------------------------------------ */
+/*  13. RESPONSIVE                                                       */
+/* ------------------------------------------------------------------ */
+@media (max-width: 900px) {
+  #sidebar { 
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -100%;
+    height: 100%;
+    z-index: 1050;
+    transition: left 0.3s ease;
+    box-shadow: 4px 0 15px rgba(0,0,0,0.5);
+    width: 300px;
+  }
+  #sidebar.show {
+    left: 0;
+  }
+  #mobile-menu-btn { display: inline-flex !important; }
+  #nav-search-wrap { display: none; } /* Hide global search on mobile to save space */
+  #nav-rankings-link span.text-label { display: none; } /* Hide text, keep icon */
+
+  .panel-row          { grid-template-columns: 1fr; }
+  .panel-row-3col     { grid-template-columns: 1fr; }
+  .layout-main-row    { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 600px) {
+  .stat-stack         { gap: 0.5rem; }
+}
+
+
+/* ------------------------------------------------------------------ */
+/*  14. CLICKABLE STAT CARDS                                            */
+/* ------------------------------------------------------------------ */
+
+/* Modifier: makes a stat-card behave as an interactive button */
+.stat-card-clickable { padding: 0; overflow: hidden; }
+
+.stat-card-btn {
+  /* Reset button defaults */
+  all: unset;
+  /* Replicate the inner layout of a stat-card */
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  padding: 1.1rem 1.25rem;
+  cursor: pointer;
+  border-radius: var(--fb-radius);
+  transition: background var(--fb-transition), transform 0.15s ease,
+              box-shadow 0.15s ease;
+}
+
+.stat-card-btn:hover {
+  background: var(--fb-surface-3);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+}
+
+.stat-card-btn:focus-visible {
+  outline: 2px solid var(--fb-accent);
+  outline-offset: -2px;
+}
+
+/* Small chart icon that appears at the trailing edge */
+.stat-card-caret {
+  margin-left: auto;
+  font-size: 1rem;
+  color: var(--fb-text-faint);
+  transition: color var(--fb-transition), transform 0.2s ease;
+}
+
+.stat-card-btn:hover .stat-card-caret {
+  color: var(--fb-accent);
+  transform: scale(1.15);
+}
+
+
+/* ------------------------------------------------------------------ */
+/*  15. WIKIPEDIA "READ MORE" LINK                                      */
+/* ------------------------------------------------------------------ */
+
+.wiki-readmore {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.85rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--fb-accent);
+  border: 1px solid rgba(99, 179, 237, 0.3);
+  background: rgba(99, 179, 237, 0.06);
+  text-decoration: none;
+  transition: background var(--fb-transition), border-color var(--fb-transition),
+              transform 0.15s ease;
+}
+
+.wiki-readmore:hover {
+  background: rgba(99, 179, 237, 0.14);
+  border-color: var(--fb-accent);
+  color: var(--fb-accent);
+  transform: translateY(-1px);
+}
+
+
+/* ------------------------------------------------------------------ */
+/*  16. LEAFLET MAP — dark-mode overrides                               */
+/* ------------------------------------------------------------------ */
+
+/* Prevent Leaflet's own overflow rules from fighting the card */
+#map-container { border-radius: 0 0 var(--fb-radius) var(--fb-radius); }
+
+/* Attribution bar — soften to match our muted text palette */
+.leaflet-control-attribution {
+  background: rgba(12, 14, 22, 0.75) !important;
+  color: var(--fb-text-faint) !important;
+  font-size: 0.6rem !important;
+  backdrop-filter: blur(4px);
+  border-top: 1px solid var(--fb-border);
+}
+
+.leaflet-control-attribution a {
+  color: var(--fb-accent) !important;
+}
+
+/* Zoom controls — dark surface, accent hover */
+.leaflet-control-zoom a {
+  background: var(--fb-surface-2) !important;
+  color: var(--fb-text) !important;
+  border-color: var(--fb-border) !important;
+}
+
+.leaflet-control-zoom a:hover {
+  background: var(--fb-surface-3) !important;
+  color: var(--fb-accent) !important;
+}
+
+/* Tile-layer container — clip to card corners */
+.leaflet-tile-pane { border-radius: 0 0 var(--fb-radius) var(--fb-radius); }
+
+/* ------------------------------------------------------------------ */
+/*  11. RANKINGS TABLES                                                 */
+/* ------------------------------------------------------------------ */
+
+.rankings-table-wrapper {
+  background-color: var(--fb-surface);
+  border: 1px solid var(--fb-border);
+  border-radius: var(--fb-radius-sm);
+  overflow: auto;
+}
+
+.rankings-table-wrapper table {
+  color: var(--fb-text);
+  border-color: var(--fb-border-light);
+}
+
+.rankings-thead th {
+  background-color: var(--fb-surface-2) !important;
+  color: var(--fb-text);
+  border-bottom: 2px solid var(--fb-border) !important;
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: 0.8rem;
+  letter-spacing: 0.05em;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.rankings-table-wrapper tbody tr:hover {
+  background-color: var(--fb-surface-3) !important;
+}
+
+.rankings-table-wrapper tbody td {
+  border-bottom-color: var(--fb-border) !important;
+}
+
+.country-name-cell {
+  font-weight: 700;
+  color: var(--fb-text);
+}
+
+.sortable-header {
+  cursor: pointer;
+  transition: color var(--fb-transition);
+  user-select: none;
+}
+
+.sortable-header:hover {
+  color: var(--fb-accent);
+}

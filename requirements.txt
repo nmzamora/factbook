@@ -1,0 +1,14 @@
+# FactBook – Python Dependencies
+# Install with: pip install -r requirements.txt
+
+# Web framework
+fastapi~=0.111.0
+
+# ASGI server (run with: uvicorn backend.main:app --reload)
+uvicorn[standard]~=0.29.0
+
+# Data validation / serialisation (used internally by FastAPI)
+pydantic~=2.7.0
+
+# Optional: for seeding the database from CSV/JSON data files
+# pandas~=2.2.0

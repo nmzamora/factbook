@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <!-- ================================================================
+       OpenFactBook — Open-Source Global Country Database
+       An open-source replacement for the CIA World Factbook
+       ================================================================ -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- ── SEO ─────────────────────────────────────────────────────── -->
+  <title>OpenFactBook — Global Country Database</title>
+  <meta name="description"
+        content="OpenFactBook is a free, open-source, searchable database of every country
+                 on Earth. Explore demographics, GDP, geography, climate, and more." />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="/" />
+
+  <!-- Open Graph -->
+  <meta property="og:type"        content="website" />
+  <meta property="og:title"       content="OpenFactBook — Global Country Database" />
+  <meta property="og:description" content="Explore demographics, economy, geography, and climate data for every nation on Earth." />
+  <meta property="og:site_name"   content="OpenFactBook" />
+
+  <link rel="icon" href="../static/img/favicon.svg" type="image/svg+xml" />
+
+  <!-- ── STYLES ───────────────────────────────────────────────────── -->
+
+  <!-- Bootstrap 5 CSS -->
+  <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+        integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
+        crossorigin="anonymous" />
+
+  <!-- Bootstrap Icons -->
+  <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+
+  <!-- Leaflet.js CSS — must load before custom stylesheet so our overrides win -->
+  <link rel="stylesheet"
+        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+        crossorigin="" />
+
+  <!-- Google Fonts: Titillium Web -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,200;0,300;0,400;0,600;0,700;0,900;1,200;1,300;1,400;1,600;1,700&display=swap" rel="stylesheet">
+
+  <!-- Custom stylesheet (all layout, tokens, components) -->
+  <link rel="stylesheet" href="../static/css/style.css" />
+
+  <!-- FontAwesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <!-- Chart.js for rendering historical data charts -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Globe.gl for 3D Globe landing page -->
+  <script src="https://unpkg.com/globe.gl"></script>
+</head>
+
+<body>
+
+  <!-- ============================================================
+       TOP NAVIGATION BAR
+       ============================================================ -->
+  <nav id="navbar" role="banner" aria-label="Main navigation">
+
+    <!-- Hamburger button for mobile sidebar (hidden on desktop) -->
+    <button id="mobile-menu-btn" class="nav-icon-link btn btn-link" aria-label="Toggle Menu" style="display: none; padding: 0; margin-right: 1rem; border: none; background: transparent;">
+      <i class="bi bi-list" style="font-size: 1.5rem; color: var(--fb-text);"></i>
+    </button>
+
+    <!-- Brand -->
+    <a href="index.html" class="nav-brand" aria-label="OpenFactBook home">
+      <div class="nav-brand-icon" aria-hidden="true">
+        <i class="bi bi-globe2"></i>
+      </div>
+      <span class="nav-brand-text">Open<em>FactBook</em></span>
+    </a>
+
+    <!-- Global search (mirrors sidebar search) -->
+    <div id="nav-search-wrap" role="search">
+      <i class="bi bi-search" aria-hidden="true"></i>
+      <input
+        id="nav-search"
+        type="search"
+        placeholder="Search countries or regions…"
+        autocomplete="off"
+        aria-label="Search countries globally"
+        spellcheck="false"
+      />
+    </div>
+
+    <!-- Rankings button right of search bar -->
+    <a href="#" id="nav-rankings-link" class="nav-icon-link" style="margin-left: 1rem; margin-right: auto; text-decoration: none; display: flex; align-items: center; gap: 0.5rem;" aria-label="Global Rankings">
+      <i class="bi bi-bar-chart-line-fill" aria-hidden="true"></i> <span class="text-label">Rankings</span>
+    </a>
+
+    <!-- Country count pill -->
+    <span id="nav-country-count"
+          class="country-count-pill d-none d-md-flex"
+          style="margin-left: auto;"
+          aria-live="polite"
+          aria-label="Number of countries loaded">
+      Loading…
+    </span>
+
+    <a href="#" id="themeToggle" class="nav-link" aria-label="Toggle light/dark mode">
+      <i id="themeIcon" class="fa-solid fa-sun fs-5"></i>
+    </a>
+  </nav>
+
+
+  <!-- ============================================================
+       ERROR BANNER  (hidden until an API error occurs)
+       ============================================================ -->
+  <div id="error-banner" role="alert" aria-live="assertive"></div>
+
+
+  <!-- ============================================================
+       APP WRAPPER  — sidebar + main content
+       ============================================================ -->
+  <div id="app-wrapper">
+
+    <!-- ============================================================
+         SIDEBAR  (~30% width)
+         - sticky search zone at top
+         - scrollable country list below
+         ============================================================ -->
+    <aside id="sidebar" aria-label="Country browser">
+
+      <!-- ── Sticky search zone (does NOT scroll) ── -->
+      <div id="sidebar-search-zone">
+
+        <h2 id="sidebar-heading" style="justify-content: space-between;">
+          <span style="display: flex; align-items: center; gap: 0.5rem;">
+            <i class="bi bi-globe" aria-hidden="true"></i>
+            Countries
+          </span>
+          <div style="display: flex; align-items: center; gap: 0.5rem;">
+            <span id="sidebar-country-count" class="country-count-pill d-md-none" style="font-size: 0.65rem; padding: 0.2rem 0.6rem;">Loading...</span>
+            <button id="mobile-menu-close" class="btn btn-link d-md-none" aria-label="Close Menu" style="padding: 0; color: var(--fb-text); border: none; background: transparent; display: flex;">
+              <i class="bi bi-x-lg" style="font-size: 1.15rem;"></i>
+            </button>
+          </div>
+        </h2>
+
+        <!-- Region filter pills — populated by app.js -->
+        <div id="region-filter-wrap"
+             role="group"
+             aria-label="Filter by region">
+          <!-- Pills injected here by JS -->
+        </div>
+
+        <!-- Sidebar search input -->
+        <div id="sidebar-search-wrap">
+          <i class="bi bi-search" aria-hidden="true"></i>
+          <input
+            id="sidebar-search"
+            type="search"
+            placeholder="Filter by name…"
+            autocomplete="off"
+            aria-label="Filter country list by name"
+            aria-controls="country-list"
+            spellcheck="false"
+          />
+        </div>
+      </div>
+
+      <!-- ── Scrollable country list ── -->
+      <div id="country-list-wrap">
+        <!-- "No results" message (hidden by default) -->
+        <p id="country-list-empty" aria-live="polite">
+          <i class="bi bi-search me-1"></i>No countries match your search.
+        </p>
+
+        <!-- Country list — populated by app.js  -->
+        <ul id="country-list"
+            role="listbox"
+            aria-label="Select a country"
+            aria-multiselectable="false">
+          <!-- Skeleton items rendered by JS on load -->
+        </ul>
+      </div>
+    </aside>
+
+
+    <!-- ============================================================
+         MAIN CONTENT AREA (~70%)
+         ============================================================ -->
+    <main id="main-content" role="main" aria-label="Country detail">
+
+      <div id="content-area">
+
+        <!-- ── LANDING STATE (GLOBE) ──────────────────────────────── -->
+        <div id="landingContainer" style="display: flex; flex-direction: column; justify-content: center; align-items: center; height: 80vh; width: 100%; position: relative;">
+          <h2 class="mb-4 text-muted" style="z-index: 10;">Select a nation to begin</h2>
+          <div id="globeViz" style="width: 100%; height: 100%; overflow: hidden;"></div>
+        </div>
+
+        <!-- ── RANKINGS PAGE ──────────────────────────────────────── -->
+        <div id="rankingsContainer" style="display: none; padding: 2rem;">
+          <h2 class="mb-4"><i class="bi bi-bar-chart-line-fill me-2"></i>Global Rankings</h2>
+          
+          <!-- Nav tabs -->
+          <ul class="nav nav-tabs mb-3" id="rankingsTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+              <button class="nav-link active" id="tab-population" data-bs-toggle="tab" data-bs-target="#pane-population" type="button" role="tab" aria-controls="pane-population" aria-selected="true" data-sort="population">Population</button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button class="nav-link" id="tab-gdp" data-bs-toggle="tab" data-bs-target="#pane-gdp" type="button" role="tab" aria-controls="pane-gdp" aria-selected="false" data-sort="economy_gdp">GDP</button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button class="nav-link" id="tab-gdp-capita" data-bs-toggle="tab" data-bs-target="#pane-gdp-capita" type="button" role="tab" aria-controls="pane-gdp-capita" aria-selected="false" data-sort="gdp_per_capita">GDP per Capita</button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button class="nav-link" id="tab-area-land" data-bs-toggle="tab" data-bs-target="#pane-area-land" type="button" role="tab" aria-controls="pane-area-land" aria-selected="false" data-sort="area_land">Land Area</button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button class="nav-link" id="tab-area-water" data-bs-toggle="tab" data-bs-target="#pane-area-water" type="button" role="tab" aria-controls="pane-area-water" aria-selected="false" data-sort="area_water">Water Area</button>
+            </li>
+          </ul>
+
+          <!-- Tab panes -->
+          <div class="tab-content" id="rankingsTabsContent">
+            <!-- Population Pane -->
+            <div class="tab-pane fade show active" id="pane-population" role="tabpanel" aria-labelledby="tab-population">
+              <div class="table-responsive rankings-table-wrapper">
+                <table class="table table-hover align-middle mb-0">
+                  <thead class="rankings-thead">
+                    <tr>
+                      <th scope="col" style="width: 60px;">Rank</th>
+                      <th scope="col" class="sortable-header" data-tab="population" data-field="name">Country <i class="bi bi-arrow-down-up ms-1 text-muted"></i></th>
+                      <th scope="col" class="text-end sortable-header" data-tab="population" data-field="population">
+                        Population <i class="bi bi-arrow-down ms-1 text-muted" style="color: var(--fb-accent) !important;"></i>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbody-population"></tbody>
+                </table>
+              </div>
+            </div>
+            
+            <!-- GDP Pane -->
+            <div class="tab-pane fade" id="pane-gdp" role="tabpanel" aria-labelledby="tab-gdp">
+              <div class="table-responsive rankings-table-wrapper">
+                <table class="table table-hover align-middle mb-0">
+                  <thead class="rankings-thead">
+                    <tr>
+                      <th scope="col" style="width: 60px;">Rank</th>
+                      <th scope="col" class="sortable-header" data-tab="economy_gdp" data-field="name">Country <i class="bi bi-arrow-down-up ms-1 text-muted"></i></th>
+                      <th scope="col" class="text-end sortable-header" data-tab="economy_gdp" data-field="economy_gdp">
+                        GDP (USD) <i class="bi bi-arrow-down ms-1 text-muted" style="color: var(--fb-accent) !important;"></i>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbody-gdp"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- GDP per Capita Pane -->
+            <div class="tab-pane fade" id="pane-gdp-capita" role="tabpanel" aria-labelledby="tab-gdp-capita">
+              <div class="table-responsive rankings-table-wrapper">
+                <table class="table table-hover align-middle mb-0">
+                  <thead class="rankings-thead">
+                    <tr>
+                      <th scope="col" style="width: 60px;">Rank</th>
+                      <th scope="col" class="sortable-header" data-tab="gdp_per_capita" data-field="name">Country <i class="bi bi-arrow-down-up ms-1 text-muted"></i></th>
+                      <th scope="col" class="text-end sortable-header" data-tab="gdp_per_capita" data-field="gdp_per_capita">
+                        GDP/Capita (USD) <i class="bi bi-arrow-down ms-1 text-muted" style="color: var(--fb-accent) !important;"></i>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbody-gdp-capita"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Land Area Pane -->
+            <div class="tab-pane fade" id="pane-area-land" role="tabpanel" aria-labelledby="tab-area-land">
+              <div class="table-responsive rankings-table-wrapper">
+                <table class="table table-hover align-middle mb-0">
+                  <thead class="rankings-thead">
+                    <tr>
+                      <th scope="col" style="width: 60px;">Rank</th>
+                      <th scope="col" class="sortable-header" data-tab="area_land" data-field="name">Country <i class="bi bi-arrow-down-up ms-1 text-muted"></i></th>
+                      <th scope="col" class="text-end sortable-header" data-tab="area_land" data-field="area_land">
+                        Land Area (km²) <i class="bi bi-arrow-down ms-1 text-muted" style="color: var(--fb-accent) !important;"></i>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbody-area-land"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Water Area Pane -->
+            <div class="tab-pane fade" id="pane-area-water" role="tabpanel" aria-labelledby="tab-area-water">
+              <div class="table-responsive rankings-table-wrapper">
+                <table class="table table-hover align-middle mb-0">
+                  <thead class="rankings-thead">
+                    <tr>
+                      <th scope="col" style="width: 60px;">Rank</th>
+                      <th scope="col" class="sortable-header" data-tab="area_water" data-field="name">Country <i class="bi bi-arrow-down-up ms-1 text-muted"></i></th>
+                      <th scope="col" class="text-end sortable-header" data-tab="area_water" data-field="area_water">
+                        Water Area (km²) <i class="bi bi-arrow-down ms-1 text-muted" style="color: var(--fb-accent) !important;"></i>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbody-area-water"></tbody>
+                </table>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- ── COUNTRY DETAIL PANEL (hidden until a country is selected) ── -->
+        <div id="dashboardContainer" style="display: none;">
+          <section id="detail-panel"
+                   aria-label="Country detail"
+                 aria-live="polite">
+
+          <!-- Hero header: flag thumbnail + name + region badge -->
+          <header id="detail-hero">
+            <img id="detail-flag-img"
+                 src=""
+                 alt=""
+                 width="96"
+                 height="64"
+                 style="display:none;" />
+
+            <div id="detail-hero-text">
+              <h2 id="detail-country-name"></h2>
+              <div id="detail-badges" style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <div id="detail-region-badge"
+                     class="detail-region-badge"
+                     aria-label="Region"></div>
+                <div id="detail-capital-badge"
+                     class="detail-region-badge badge-capital"
+                     style="display:none;"
+                     aria-label="Capital"></div>
+                <div id="detail-religion-badge"
+                     class="detail-region-badge badge-religion"
+                     style="display:none;"
+                     aria-label="Religion"></div>
+                <div id="detail-founded-badge"
+                     class="detail-region-badge badge-founded"
+                     style="display:none; color: var(--fb-accent);"
+                     aria-label="Date Founded"></div>
+              </div>
+            </div>
+          </header>
+
+          <!-- ═══════════════════════════════════════════════════════
+               ROW 1 — Overview (Wikipedia) LEFT | Stat cards RIGHT
+               8fr / 4fr split via .layout-main-row
+               ═══════════════════════════════════════════════════════ -->
+          <div class="layout-main-row">
+
+            <!-- ── LEFT column: Overview + Climate stacked ─────── -->
+            <div class="layout-main-left" style="display:flex;flex-direction:column;gap:1rem;">
+
+              <!-- Wikipedia Overview card -->
+              <article class="panel-card" style="flex:1;" aria-label="Country overview">
+                <header class="panel-card-header">
+                  <i class="bi bi-book" aria-hidden="true"></i>
+                  Overview
+                  <small style="font-weight:400;text-transform:none;letter-spacing:0;
+                                margin-left:auto;color:var(--fb-text-faint);font-size:0.65rem;">
+                    Wikipedia
+                  </small>
+                </header>
+                <div class="panel-card-body"
+                     style="flex-direction:column;align-items:flex-start;gap:0.85rem;
+                            overflow-y:auto;">
+                  <!-- Extract text — filled by app.js -->
+                  <p id="wiki-extract"
+                     aria-live="polite"
+                     style="font-size:0.875rem;line-height:1.75;color:var(--fb-text-muted);
+                            margin:0;"></p>
+                  <!-- "Read more" link — href set by app.js -->
+                  <a id="wiki-link"
+                     href="#"
+                     target="_blank"
+                     rel="noopener noreferrer"
+                     class="wiki-readmore"
+                     style="display:none;"
+                     aria-label="Read more about this country on Wikipedia">
+                    <i class="bi bi-box-arrow-up-right me-1" aria-hidden="true"></i>
+                    Read more on Wikipedia
+                  </a>
+                </div>
+              </article>
+
+              <!-- Climate description card (moved here from bottom row) -->
+              <article class="panel-card" aria-label="Climate description">
+                <header class="panel-card-header">
+                  <i class="bi bi-cloud-sun" aria-hidden="true"></i>
+                  Climate
+                </header>
+                <div class="panel-card-body" style="align-items:flex-start;justify-content:flex-start;text-align:left;overflow-y:auto;">
+                  <!-- Text filled by app.js -->
+                  <p id="climate-text"
+                     aria-live="polite"
+                     style="font-size:0.82rem;line-height:1.65;color:var(--fb-text-muted);margin:0;"></p>
+                </div>
+              </article>
+
+            </div><!-- /.layout-main-left -->
+
+            <!-- ── RIGHT: Stat cards stacked vertically ─────────── -->
+            <div class="stat-stack layout-main-right"
+                 role="list"
+                 aria-label="Key statistics">
+
+              <!-- Head of State -->
+              <article class="stat-card" role="listitem" aria-label="Head of State">
+                <div class="stat-icon-wrap" aria-hidden="true">
+                  <i class="fa-solid fa-user-tie"></i>
+                </div>
+                <div>
+                  <div class="stat-label">Head of State</div>
+                  <div class="stat-value text-sm" id="stat-head-of-state" aria-live="polite">—</div>
+                </div>
+              </article>
+
+              <!-- Population — clickable, opens population chart modal -->
+              <article class="stat-card stat-card-clickable"
+                       role="listitem"
+                       aria-label="Population — click for chart"
+                       style="cursor: pointer;">
+                <button class="stat-card-btn"
+                        id="btn-population-modal"
+                        data-bs-toggle="modal"
+                        data-bs-target="#chartModal"
+                        onclick="loadChart('population')"
+                        aria-haspopup="dialog"
+                        title="View population chart">
+                  <div class="stat-icon-wrap" aria-hidden="true">
+                    <i class="bi bi-people-fill"></i>
+                  </div>
+                  <div>
+                    <div class="stat-label">Population</div>
+                    <div class="stat-value" id="stat-population" aria-live="polite">—</div>
+                  </div>
+                  <i class="bi bi-bar-chart-line stat-card-caret" aria-hidden="true"></i>
+                </button>
+              </article>
+
+              <!-- GDP — clickable, opens GDP chart modal -->
+              <article class="stat-card stat-card-clickable"
+                       role="listitem"
+                       aria-label="GDP — click for chart"
+                       style="cursor: pointer;">
+                <button class="stat-card-btn"
+                        id="btn-gdp-modal"
+                        data-bs-toggle="modal"
+                        data-bs-target="#chartModal"
+                        onclick="loadChart('gdp')"
+                        aria-haspopup="dialog"
+                        title="View GDP chart">
+                  <div class="stat-icon-wrap" aria-hidden="true">
+                    <i class="bi bi-currency-dollar"></i>
+                  </div>
+                  <div>
+                    <div class="stat-label">GDP (official rate)</div>
+                    <div class="stat-value" id="stat-gdp" aria-live="polite">—</div>
+                  </div>
+                  <i class="bi bi-bar-chart-line stat-card-caret" aria-hidden="true"></i>
+                </button>
+              </article>
+              <!-- Region -->
+              <article class="stat-card" role="listitem" aria-label="Region">
+                <div class="stat-icon-wrap" aria-hidden="true">
+                  <i class="bi bi-geo"></i>
+                </div>
+                <div>
+                  <div class="stat-label">Region</div>
+                  <div class="stat-value text-sm" id="stat-region" aria-live="polite">—</div>
+                </div>
+              </article>
+            </div><!-- /.stat-stack -->
+          </div><!-- /.layout-main-row -->
+
+
+          <!-- ═══════════════════════════════════════════════════════
+               ROW 2 — National Flag (50%) | Interactive Map (50%)
+               ═══════════════════════════════════════════════════════ -->
+          <div class="panel-row">
+
+            <!-- National Flag card -->
+            <article class="panel-card" aria-label="Country flag">
+              <header class="panel-card-header">
+                <i class="bi bi-flag" aria-hidden="true"></i>
+                National Flag
+              </header>
+              <!-- Image injected by app.js renderDetail() -->
+              <div id="flag-card-body" class="panel-card-body p-0">
+                <div class="panel-img-placeholder">
+                  <i class="bi bi-flag" aria-hidden="true"></i>
+                  <span>Select a country</span>
+                </div>
+              </div>
+            </article>
+
+            <!-- Interactive Leaflet map card -->
+            <article class="panel-card" aria-label="Interactive map">
+              <header class="panel-card-header">
+                <i class="bi bi-map" aria-hidden="true"></i>
+                Interactive Map
+                <small id="map-attribution-label"
+                       style="font-weight:400;text-transform:none;letter-spacing:0;
+                              margin-left:auto;color:var(--fb-text-faint);font-size:0.65rem;">
+                  OpenStreetMap
+                </small>
+              </header>
+              <!--
+                #map-container is PERSISTENT — Leaflet mounts once and is never
+                destroyed. flyMapToCountry() repositions it after a 150ms delay
+                so the DOM has settled before invalidateSize() is called.
+              -->
+              <div id="map-container"
+                   style="height:320px;width:100%;background:var(--fb-surface-2);"
+                   role="application"
+                   aria-label="Interactive country locator map">
+              </div>
+            </article>
+
+          </div><!-- /.panel-row -->
+
+          <!-- ═══════════════════════════════════════════════════════
+               ROW 3 — Demographics & Languages
+               ═══════════════════════════════════════════════════════ -->
+          <div class="row w-100 mx-0 mt-3" style="gap: 0; padding: 0;">
+            <div class="col-lg-6 ps-0 pe-lg-2 mb-3 mb-lg-0 d-flex">
+              <div class="card panel-card h-100 w-100" aria-label="Demographics">
+                <header class="panel-card-header">
+                  <i class="bi bi-people-fill" aria-hidden="true"></i>
+                  Demographics
+                </header>
+                <div class="panel-card-body d-flex flex-column" style="align-items:start; justify-content:start; min-height: 250px; padding: 1.25rem;">
+                  <div class="w-100 mb-4">
+                    <h6 class="text-muted fw-bold mb-2" style="font-size: 0.85rem;"><i class="bi bi-person-lines-fill me-2"></i>Ethnic Groups</h6>
+                    <canvas id="demographicsChart" style="max-height: 200px; width: 100%; display: none;"></canvas>
+                    <p id="demographicsDisclaimer" class="text-warning small mt-2 w-100 text-center" style="display: none; font-style: italic;"></p>
+                    <p id="demographicsFallback" style="display:none; color:var(--fb-text-muted); font-size:0.85rem; margin-top:1rem; text-align: center;"></p>
+                  </div>
+                  <div id="religionsContainer" class="w-100 mb-2" style="display:none;">
+                    <h6 class="text-muted fw-bold mb-2" style="font-size: 0.85rem;"><i class="fa-solid fa-cross me-2"></i>Religious Demographics</h6>
+                    <canvas id="religionsChart" style="max-height: 200px; width: 100%; display: none;"></canvas>
+                    <p id="religionsDisclaimer" class="text-warning small mt-2 w-100 text-center" style="display: none; font-style: italic;"></p>
+                    <p id="religionsFallback" class="small mb-0 text-center mt-2" style="color:var(--fb-text); display: none;"></p>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="col-lg-6 pe-0 ps-lg-2 d-flex">
+              <div class="card panel-card h-100 w-100" aria-label="Languages Spoken">
+                <header class="panel-card-header">
+                  <i class="bi bi-translate" aria-hidden="true"></i>
+                  Languages Spoken
+                </header>
+                <div class="panel-card-body d-flex flex-column" style="align-items:start; justify-content:start; min-height: 250px; padding: 1.25rem;">
+                  <div class="w-100">
+                    <ul id="languagesList" class="list-group list-group-flush mt-2 w-100"></ul>
+                    <p id="languagesFallback" style="display:none; color:var(--fb-text-muted); font-size:0.85rem; margin-top:1rem; text-align: center;"></p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </section><!-- /#detail-panel -->
+        </div><!-- /#dashboardContainer -->
+      </div><!-- /#content-area -->
+
+
+      <!-- ── FOOTER ─────────────────────────────────────────────── -->
+      <footer id="footer" role="contentinfo">
+        <span>
+          <i class="bi bi-globe me-1" aria-hidden="true"></i>
+          OpenFactBook &mdash; Open-Source World Data
+        </span>
+        <span>
+          Data sourced from public domain records &bull;
+          <a href="http://localhost:8000/docs" target="_blank" rel="noopener">API Docs</a>
+          &bull;
+          <a href="https://github.com/" target="_blank" rel="noopener">GitHub</a>
+        </span>
+      </footer>
+    </main>
+  </div><!-- /#app-wrapper -->
+
+
+  <!-- Scripts moved to the bottom of the body -->
+
+
+  <!-- ============================================================
+       BOOTSTRAP MODALS (Population + GDP chart placeholders)
+       These are hidden by default; triggered by the stat card buttons.
+       Replace the <div class="modal-body"> contents with Chart.js
+       <canvas> elements when adding live charts.
+       ============================================================ -->
+
+  <!-- Chart Modal -->
+  <div class="modal fade"
+       id="chartModal"
+       tabindex="-1"
+       role="dialog"
+       aria-labelledby="chartModalTitle"
+       aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content" style="background:var(--fb-surface);border:1px solid var(--fb-border);color:var(--fb-text);">
+        <div class="modal-header" style="border-bottom:1px solid var(--fb-border);">
+          <h5 class="modal-title" id="chartModalTitle">Chart</h5>
+          <button type="button"
+                  class="btn-close btn-close-white"
+                  data-bs-dismiss="modal"
+                  aria-label="Close"></button>
+        </div>
+        <div class="modal-body" style="min-height:300px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1rem;color:var(--fb-text-muted);">
+          <div id="chartStatus" style="display: none; text-align: center;">
+            <div id="chartLoadingSpinner" class="spinner-border text-primary mb-3" role="status">
+              <span class="visually-hidden">Loading...</span>
+            </div>
+            <p id="chartStatusText" style="margin: 0;">Fetching historical data...</p>
+          </div>
+          <div style="width:100%; height:400px; display:flex; align-items:center; justify-content:center; position:relative;">
+             <canvas id="historyChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       SCRIPTS
+       ============================================================ -->
+
+  <!-- Bootstrap 5 JS bundle (includes Popper.js for tooltips) -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+          crossorigin="anonymous"></script>
+
+  <!-- Leaflet.js — must load before app.js so L is available -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          crossorigin=""></script>
+
+  <!-- FactBook application logic -->
+
+  <!-- Flag Zoom Modal — triggered by clicking the flag card image -->
+  <div class="modal fade"
+       id="flagModal"
+       tabindex="-1"
+       role="dialog"
+       aria-labelledby="flag-modal-title"
+       aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-xl">
+      <div class="modal-content"
+           style="background:var(--fb-surface);border:1px solid var(--fb-border);
+                  color:var(--fb-text);">
+        <div class="modal-header"
+             style="border-bottom:1px solid var(--fb-border);">
+          <h5 class="modal-title" id="flag-modal-title">
+            <i class="bi bi-flag me-2" style="color:var(--fb-accent);"></i>
+            <span id="modal-flag-country">National Flag</span>
+          </h5>
+          <button type="button"
+                  class="btn-close btn-close-white"
+                  data-bs-dismiss="modal"
+                  aria-label="Close flag view"></button>
+        </div>
+        <div class="modal-body text-center"
+             style="background:var(--fb-surface-2);padding:2rem;">
+          <!-- src set dynamically by renderDetail() in app.js -->
+          <img id="modal-flag-image"
+               src=""
+               alt=""
+               class="img-fluid w-100"
+               style="max-height:75vh;object-fit:contain;" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="../static/js/app.js"></script>
+</body>
+</html>
